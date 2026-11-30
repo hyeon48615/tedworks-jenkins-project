@@ -38,7 +38,7 @@ try:
 
       # 4. 데이터 읽기 (보드 -> 서버)
       # 바이트 -> 문자열 변환(디코딩) 중 오류 발생 시, 대체 문자로 치환
-      response = board.read_all().decode("utf-8", errors="replace")
+      response = board.readline().decode("utf-8", errors="replace")
       print(response)
 
 except serial.SerialException as e:
