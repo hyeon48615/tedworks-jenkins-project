@@ -7,10 +7,16 @@ services:
       dockerfile: Dockerfile
     ports:
       - "2222:22"
+    devices:
+      - /dev/ttyUSB2:/dev/ttyUSB2
     volumes:
       - node_home:/home/jenkins
       - node_ssh:/etc/ssh
       - /home/tedworks/tedworks-jenkins-project/scripts:/opt/jenkins/scripts
+      - /home/tedworks/testscases:/opt/jenkins/testscases
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - "c 189:* rwm"
 
 volumes:
   node_home:

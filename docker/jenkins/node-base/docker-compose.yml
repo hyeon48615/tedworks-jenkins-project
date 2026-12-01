@@ -1,0 +1,4 @@
+services:
+  base-agent:
+    build: .
+    image: jenkins-node-base:latest

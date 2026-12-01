@@ -1,3 +1,4 @@
+import sys
 import argparse
 import base64
 from pathlib import Path, PurePosixPath as posixpath
@@ -48,6 +49,8 @@ def push(board, local_path, remote_path):
   temp_file = Path(f"{uuid.uuid4().hex}.tar.gz")
   
   try:
+    print(f"[Push 1/3] 로컬 파일 압축 시작: {source}")
+    
     # 1. 로컬 폴더 파일 압축
     with tarfile.open(temp_file, mode="w:gz") as tar:
       tar.add(source, arcname=source.name)
@@ -59,6 +62,7 @@ def push(board, local_path, remote_path):
 
     # 2. 압축 파일 Base64 인코딩
     encoded = base64.b64encode(temp_file.read_bytes()).decode("ascii")
+    print("[Push 2/3] 보드로 데이터 전송 및 압축 해제 중")
 
     # 3. 보드에 저장 디렉터리 생성
     execute(board, f"mkdir -p {destination}")
@@ -75,6 +79,7 @@ def push(board, local_path, remote_path):
     
     # 5. 권한 변경
     execute(board, f"chmod -R +x {destination}/{source.name}")
+    print(f"[Push 3/3] 실행 권한 부여 완료: {remote_path}/{source.name}")
   
   finally:
     # 5. 로컬 임시 파일 삭제
@@ -83,6 +88,7 @@ def push(board, local_path, remote_path):
 def run_testcases(board, testcases_path):
   destination = shlex.quote(testcases_path)
 
+  print(f"테스트케이스 목록 조회 중: {testcases_path}")
   scripts = execute(board, f"cd {destination} && ls -1 *.sh") # 한 줄에 파일 하나씩 나열
 
   results = []
@@ -92,6 +98,7 @@ def run_testcases(board, testcases_path):
       f"cd {destination} && sh {shlex.quote(script)}"
     )
     results.append(parse_result(script, result))
+    print(f"실행 완료: {script}")
 
   return results 
 
@@ -106,7 +113,7 @@ if __name__ == "__main__":
   parser.add_argument("-p", "--port",required=True)
   parser.add_argument("-s", "--speed", type=int, required=True)
   parser.add_argument("-l", "--local", required=True)
-  parser.add_argument("-r", "--remote", default="/data/local/tmp")
+  parser.add_argument("-r", "--remote", required=True)
   args = parser.parse_args()
 
   with serial.Serial(
@@ -114,6 +121,8 @@ if __name__ == "__main__":
     baudrate=args.speed,
     timeout=1
   ) as board:
+    print("Serial 연결 성공")
+    
     # 1. 테스트케이스 전송
     push(board, args.local, args.remote)
 
@@ -123,5 +132,12 @@ if __name__ == "__main__":
 
     # 3. JSON 출력
     save_json(args.tag, result)
+    print(f"결과 JSON 저장 완료 (tag: {args.tag})")
 
-    print(f"테스트케이스 수행 완료")
+    # 4. 테스트 실패 여부 확인
+    if any(testcase["status"] == "FAIL" for testcase in result):
+      print("테스트케이스 수행 실패")
+      sys.exit(1)
+    
+    print("테스트케이스 수행 완료")
+    sys.exit(0)

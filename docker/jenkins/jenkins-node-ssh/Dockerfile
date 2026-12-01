@@ -1,21 +1,12 @@
-FROM ubuntu:22.04
+FROM jenkins-node-base:latest
 
 RUN apt-get update \
   # Install system packages
-  && apt-get install -y \
-    python3 \
-    openjdk-21-jre \
-    openssh-server \
-  # Install Python libraries
-  && apt-get install -y python3-requests \
-  && useradd -m -s /bin/bash jenkins \
-  && mkdir -p /run/sshd  /home/jenkins/agent /home/jenkins/.ssh \
-  && chown -R jenkins:jenkins /home/jenkins \
-  && chmod 700 /home/jenkins/.ssh
+  && apt-get install -y openssh-server
 
-RUN mkdir -p /opt/jenkins/data \
-  && chown -R jenkins:jenkins /opt/jenkins/data \
-  && chmod 750 /opt/jenkins/data
+# SSH 설정
+RUN mkdir -p /run/sshd /home/jenkins/.ssh \
+  && chmod 700 /home/jenkins/.ssh
 
 ENTRYPOINT ["/usr/sbin/sshd", "-D", "-e"]
 

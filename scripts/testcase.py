@@ -1,5 +1,5 @@
 import json
-from pathlib import PurePosixPath as path
+from pathlib import PurePosixPath as posixpath
 
 def parse_result(script, result, status_prefix="Test Result:", fail_log_prefix="Fail Log:", log_prefix="LOG"):
   status = None
@@ -10,8 +10,7 @@ def parse_result(script, result, status_prefix="Test Result:", fail_log_prefix="
       status = line.removeprefix(status_prefix).strip()
 
     elif line.startswith(fail_log_prefix):
-      logs = line.removeprefix(fail_log_prefix).strip()
-
+      logs.append(line.removeprefix(fail_log_prefix).strip())
     elif line.startswith(log_prefix):
       logs.append(line)
 
@@ -22,10 +21,7 @@ def parse_result(script, result, status_prefix="Test Result:", fail_log_prefix="
   }
   
 def save_json(tag, data):
-  base_dir = "/home/jenkins/data"
-  file_name = f"test_{tag}.json"
-  
-  file = path.joinpath(base_dir, file_name)
+  file = posixpath("/home/jenkins/data") / f"test_{tag}.json"
   
   with open(file, "w", encoding="UTF-8") as f:
-    json.dumps(data, f, ensure_ascii=False)
+    json.dump(data, f, ensure_ascii=False)

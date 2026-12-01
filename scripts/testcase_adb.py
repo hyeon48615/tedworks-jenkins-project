@@ -1,3 +1,4 @@
+import sys
 import subprocess
 import shlex
 import argparse
@@ -12,6 +13,8 @@ def adb_command(command, serial):
     args.extend(["-s", serial])
 
   args.extend(shlex.split(command))
+  
+  print(f"[command] adb 명령어 수행: {args}")
 
   result = subprocess.run(
     args,
@@ -48,7 +51,7 @@ if __name__ == "__main__":
   parser.add_argument("-t", "--tag", required=True)
   parser.add_argument("-s", "--serial")
   parser.add_argument("-l", "--local", required=True)
-  parser.add_argument("-r", "--remote", default="/data/local/tmp")
+  parser.add_argument("-r", "--remote", required=True)
   args = parser.parse_args()
   
   try:
@@ -65,7 +68,13 @@ if __name__ == "__main__":
     # 3. JSON 출력
     save_json(args.tag, result)
     
-    print(f"테스트케이스 수행 완료")
+    # 4. 테스트 실패 여부 확인
+    if any(testcase["status"] == "FAIL" for testcase in result):
+      print("테스트케이스 수행 실패")
+      sys.exit(1)
+    
+    print("테스트케이스 수행 완료")
+    sys.exit(0)
   except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
     print(f"테스트케이스 수행 실패: {e}")
     raise

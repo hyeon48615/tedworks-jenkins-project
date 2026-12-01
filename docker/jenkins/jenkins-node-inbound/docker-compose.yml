@@ -7,9 +7,33 @@ services:
       dockerfile: Dockerfile
     env_file:
       - .env
+    
+    devices:
+      # pyserial 시리얼 장치 할당
+      - dev/ttyUSB2:/dev/ttyUSB2
+    
     volumes:
       - inbound_node_home:/home/jenkins
       - /home/tedworks/tedworks-jenkins-project/scripts:/opt/jenkins/scripts
+      - /home/tedworks/testscases:/opt/jenkins/testscases
+      # ADB USB 장치 디렉터리 공유
+      - /dev/bus/usb:/dev/bus/usb
+    
+    device_cgroup_rules:
+      # USB 장치 읽기 및 쓰기 허용
+      - "c 189:* rwm"  
+
+    # Device Type
+    # c: Character Device: 시리얼 포트, USB 장치 - 데이터 스트림, 장치 제어 인터페이스 제공
+    # b: Block Device: HDD, SSD - 블록 단위의 데이터 접근 인터페이스 제공
+    # a: All Devices: 모든 장치 유형 
+    
+    # Major/Minor Number: 장치 식별 번호
+    # 188: USB Serial
+    # 189: USB Device
+    # 166: ACM Serial
+
+    # rwm 접근 권한 (Read, Write, Mknod: 장치 파일 생성 허용)
 
 volumes:
   inbound_node_home:
