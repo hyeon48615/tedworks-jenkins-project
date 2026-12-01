@@ -1,12 +1,13 @@
 import argparse
 import base64
-import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath as posixpath
 import shlex
 import tarfile
 import uuid
 
 import serial
+
+from testcase import parse_result, save_json
 
 # board.write() : bytes 전달
 # board.read()  : bytes 반환  
@@ -71,6 +72,9 @@ def push(board, local_path, remote_path):
     # -f: 읽을 아카이브 지정
     # -: 파일 대신 표준 입력에서 데이터 읽기
     # -C: 작업 디렉터리 변경
+    
+    # 5. 권한 변경
+    execute(board, f"chmod -R +x {destination}/{source.name}")
   
   finally:
     # 5. 로컬 임시 파일 삭제
@@ -81,38 +85,15 @@ def run_testcases(board, testcases_path):
 
   scripts = execute(board, f"cd {destination} && ls -1 *.sh") # 한 줄에 파일 하나씩 나열
 
-  results = {}
-
+  results = []
   for script in scripts.splitlines():
     result = execute(
       board, 
-      f"cd {destination} && su 0 sh {shlex.quote(script)}"
+      f"cd {destination} && sh {shlex.quote(script)}"
     )
-    
-    results[script] = parse_result(result)
+    results.append(parse_result(script, result))
 
-  return results
-
-def parse_result(response, result_prefix="Test Result:", fail_log_prefix="Fail Log:", log_prefix="LOG"):
-  logs = []
-  result = None
-  fail_log = None
-
-  for line in response.splitlines():
-    if line.startswith(result_prefix):
-      result = line.removeprefix(result_prefix).strip()
-
-    elif line.startswith(fail_log_prefix):
-      fail_log = line.removeprefix(fail_log_prefix).strip()
-
-    elif line.startswith(log_prefix):
-      logs.append(line)
-
-  return {
-    "result": result,
-    "logs": "\n".join(logs),
-    "fail_log": fail_log
-  }  
+  return results 
 
 if __name__ == "__main__":
   # 어떤 값을 인자로 받아야하는지
@@ -121,7 +102,7 @@ if __name__ == "__main__":
   #    디바이스 관련 정보를 인자로 받음
   # 2. 특정 테스트케이스를 실행하여 원하는 위치에 저장하도록 파일 위치와 저장위치를 인자로 받음
   parser = argparse.ArgumentParser()
-  parser.add_argument("--build_no", required=True)
+  parser.add_argument("-t", "--tag", required=True)
   parser.add_argument("-p", "--port",required=True)
   parser.add_argument("-s", "--speed", type=int, required=True)
   parser.add_argument("-l", "--local", required=True)
@@ -137,17 +118,10 @@ if __name__ == "__main__":
     push(board, args.local, args.remote)
 
     # 2. 테스트케이스 실행
-    testcases_path = str(PurePosixPath(args.remote) / Path(args.local).name)
-    results = run_testcases(board, testcases_path)
+    testcases_path = str(posixpath(args.remote) / Path(args.local).name)
+    result = run_testcases(board, testcases_path)
 
     # 3. JSON 출력
-    base_dir = "/home/jenkins/data"
-    file_name = f"testresults_{args.build_no}.json"
+    save_json(args.tag, result)
 
-    file = Path.joinpath(base_dir, file_name)
-
-    with open(file, "w", encoding="UTF-8") as f:
-      json.dumps(results, ensure_ascii=False)
-    
-
-    print(f"테스트케이스 수행 완료: {file}")
+    print(f"테스트케이스 수행 완료")
