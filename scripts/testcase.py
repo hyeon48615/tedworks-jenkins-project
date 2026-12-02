@@ -5,7 +5,7 @@ def parse_result(script, result, status_prefix="Test Result:", fail_log_prefix="
   status = None
   logs = []
 
-  for line in result.splitlines():
+  for line in result:
     if line.startswith(status_prefix):
       status = line.removeprefix(status_prefix).strip()
 

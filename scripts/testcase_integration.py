@@ -4,6 +4,7 @@ import subprocess
 import shlex
 import argparse
 import serial
+import logging
 
 from pathlib import Path, PurePosixPath as posixpath
 
@@ -114,15 +115,19 @@ class SerialController:
     def execute(self, path: str) -> list:
         shell_path = shlex.quote(path)
         
+        # 안드로이드 줄바꿈: \r\n -> Python 에서 로그로 출력할 때, 둘 다 줄바꿈으로 인식함
         scripts = self.run(f"cd {shell_path} && ls -1 *.sh").splitlines()
-        self.log(f"테스트케이스 목록: {scripts}")
+        # self.log(f"테스트케이스 목록: {scripts}")
+        logging.debug(f"테스트케이스 목록: {scripts}")
+        
         
         results = []
         for script in scripts:
             shell_script = shlex.quote(script)
             
-            result = self.run(f"cd {shell_path} && sh {shell_script}")
-            self.log(f"{script} 수행 완료: {result}")
+            result = self.run(f"cd {shell_path} && sh {shell_script}").splitlines()
+            # self.log(f"수행 완료: {result}")
+            logging.debug(f"수행 완료: {result}")
             
             results.append(parse_result(script, result))
         
@@ -140,6 +145,9 @@ class SerialController:
         self.close()
 
 if __name__ == "__main__":
+    # 로깅 기본 설정 - root 로거 사용 / logging.getLogger() 로 사용자 로거 생성 가능
+    logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s')
+    
     parser = argparse.ArgumentParser()
     parser.add_argument("-t", "--tag", required=True)
     parser.add_argument("-s", "--serial", required=True)
