@@ -32,7 +32,6 @@ def adb_command(command, serial):
 
 def push(source, target, serial):
   adb_command(f"push {source} {target}", serial)
-  adb_command(f"shell chmod -R +x {target}/{posixpath(source).name}", serial)
   
 def run_testcases(path, serial):
   destination = shlex.quote(path)
