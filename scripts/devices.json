@@ -1,0 +1,8 @@
+{
+  "NXP": {
+    "node": "jenkins-node-1",
+    "port": "/dev/ttyUSB2",
+    "baudrate": 115200,
+    "serial": "d3f8f4a509e34db7"
+  }
+}
