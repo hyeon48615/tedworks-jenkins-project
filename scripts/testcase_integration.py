@@ -47,8 +47,8 @@ class AdbController:
 
         return result.stdout.strip()
     
-    def push(self, source: str, target: str) -> str:
-        return self.run("push", source, target)
+    def push(self, source: str, target: str):
+        self.run("push", source, target)
 
 class SerialError(Exception):
     def __init__(self, message: str, cmd: str | None = None, exitcode: int | None = None):
@@ -69,7 +69,6 @@ class SerialController:
             baudrate=baudrate,
             timeout=timeout
         )
-        self.serial.write(b"su root")
     
     def run(self, cmd: str) -> list:
         token = uuid.uuid4().hex.encode("utf-8")
@@ -109,16 +108,21 @@ class SerialController:
             if is_started:
                 responses.append(response)       
     
+    def log(self, message: str, tag: str = "tedworks"):
+        self.run(f"log -t {shlex.quote(tag)} {shlex.quote(message)}")
+    
     def execute(self, path: str) -> list:
         shell_path = shlex.quote(path)
         
-        scripts = self.run(f"cd {shell_path} && ls -1 *.sh")
+        scripts = self.run(f"cd {shell_path} && ls -1 *.sh").splitlines()
+        self.log(f"테스트케이스 목록: {scripts}")
         
         results = []
-        for script in scripts.splitlines():
+        for script in scripts:
             shell_script = shlex.quote(script)
             
             result = self.run(f"cd {shell_path} && sh {shell_script}")
+            self.log(f"{script} 수행 완료: {result}")
             
             results.append(parse_result(script, result))
         
@@ -169,7 +173,7 @@ if __name__ == "__main__":
         with SerialController(args.port, args.baudrate) as ser:
             testcase_path = str(posixpath(args.remote) / Path(args.local).name)
             
-            ser.run(f"chmod -R +x {testcase_path}")
+            ser.run(f"su root chmod -R +x {testcase_path}")
             
             result = ser.execute(testcase_path)
             
