@@ -49,7 +49,7 @@ def push(board, local_path, remote_path):
   temp_file = Path(f"{uuid.uuid4().hex}.tar.gz")
   
   try:
-    print(f"[Push 1/3] 로컬 파일 압축 시작: {source}")
+    print(f"[Push 1/2] 로컬 파일 압축 시작: {source}")
     
     # 1. 로컬 폴더 파일 압축
     with tarfile.open(temp_file, mode="w:gz") as tar:
@@ -62,7 +62,7 @@ def push(board, local_path, remote_path):
 
     # 2. 압축 파일 Base64 인코딩
     encoded = base64.b64encode(temp_file.read_bytes()).decode("ascii")
-    print("[Push 2/3] 보드로 데이터 전송 및 압축 해제 중")
+    print("[Push 2/2] 보드로 데이터 전송 및 압축 해제 중")
 
     # 3. 보드에 저장 디렉터리 생성
     execute(board, f"mkdir -p {destination}")
@@ -76,10 +76,6 @@ def push(board, local_path, remote_path):
     # -f: 읽을 아카이브 지정
     # -: 파일 대신 표준 입력에서 데이터 읽기
     # -C: 작업 디렉터리 변경
-    
-    # 5. 권한 변경
-    execute(board, f"chmod -R +x {destination}/{source.name}")
-    print(f"[Push 3/3] 실행 권한 부여 완료: {remote_path}/{source.name}")
   
   finally:
     # 5. 로컬 임시 파일 삭제
